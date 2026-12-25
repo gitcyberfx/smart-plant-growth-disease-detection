@@ -1,86 +1,70 @@
 # Smart Plant Growth Monitoring & Disease Detection
 
-A Python computer-vision project for classifying visible plant-leaf conditions from uploaded images. It uses transfer learning with MobileNetV2 and provides a Streamlit demo.
+A Python deep-learning prototype that classifies visible plant-leaf conditions from images. It uses MobileNetV2 transfer learning and a Streamlit interface.
 
-## Current status
-This repository contains the application and training pipeline. **A trained model and measured accuracy are not included yet**: they require a labeled dataset and an actual training/evaluation run. Do not present an unmeasured accuracy figure as a result.
+## Training status
+
+The project includes an automated PlantVillage training and held-out evaluation workflow. A successful GitHub Actions run publishes the trained model and measured metrics as downloadable workflow artifacts. **Do not quote an accuracy figure until that run has completed successfully.**
 
 ## Features
-- Upload a leaf image and classify its visible condition.
-- Train a CNN-based classifier using MobileNetV2 transfer learning.
-- Image resizing, augmentation, model checkpointing and early stopping.
-- Save class labels and training history.
-- Streamlit interface and command-line prediction.
 
-## Tech stack
-Python 3.10/3.11, TensorFlow/Keras, MobileNetV2, Streamlit, Pillow, NumPy.
+- Classifies leaf images into 38 PlantVillage health/disease categories.
+- MobileNetV2 transfer learning with image augmentation.
+- Reproducible 80% training / 10% validation / 10% test split.
+- Early stopping and learning-rate reduction.
+- Held-out evaluation with accuracy, macro precision, macro recall, macro/weighted F1 and per-class report.
+- Streamlit image-upload demo and command-line prediction.
 
-## Setup
-Create and activate a virtual environment:
+## Dataset
 
-```bash
-python -m venv .venv
-```
+Training uses PlantVillage through TensorFlow Datasets. It contains 54,303 leaf images across 38 categories and downloads automatically during training. It is not committed to this repository.
 
-Windows PowerShell:
+- Dataset documentation: https://www.tensorflow.org/datasets/catalog/plant_village
+- Original dataset paper: https://arxiv.org/abs/1511.08060
+- Dataset record: https://data.mendeley.com/datasets/tywbtsjrjv/1
+
+Review the dataset's current terms and citation requirements before redistribution or commercial use. This benchmark consists largely of controlled-background leaf images, so test performance may overstate performance on real farm photographs.
+
+## Run locally (Windows PowerShell)
+
+Use Python 3.10 or 3.11. Keep the project and dataset on a drive with sufficient free space.
+
 ```powershell
+cd D:\
+git clone https://github.com/gitcyberfx/smart-plant-growth-disease-detection.git
+cd smart-plant-growth-disease-detection
+python -m venv .venv
 .venv\Scripts\Activate.ps1
-```
-
-Linux/macOS:
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies:
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-## Dataset structure
-Use a properly licensed dataset. The training script expects:
-
-```text
-data/
-  train/
-    Tomato___healthy/
-    Tomato___Early_blight/
-    Potato___healthy/
-  validation/
-    Tomato___healthy/
-    Tomato___Early_blight/
-    Potato___healthy/
-```
-
-Each class folder contains leaf images. Training and validation must have the same class-folder names. Keep an independent test set separate from both folders. The repository does not bundle third-party images; check and acknowledge the dataset license.
-
-## Train
-```bash
-python -m src.train --data-dir data --output-dir artifacts --epochs 8 --batch-size 16
-```
-
-This creates:
-- `artifacts/plant_disease_model.keras`
-- `artifacts/class_names.json`
-- `artifacts/training_history.json`
-
-For low-memory computers, reduce the batch size (for example, `--batch-size 8`).
-
-## Run the app
-```bash
+python -m src.train --epochs 5 --batch-size 16
+python -m src.evaluate --batch-size 16
 streamlit run app.py
 ```
 
-Upload a clear leaf image in the browser page. The app requires a trained model first.
+If PowerShell blocks activation, use Command Prompt and run `.venv\Scripts\activate.bat`. On a lower-memory machine, keep batch size at 8 or 16.
 
-## CLI prediction
-```bash
-python -m src.predict --image path/to/leaf.jpg
+## GitHub Actions training
+
+The workflow at `.github/workflows/train.yml` runs on pushes to `main` when project files change, and can also be started manually from the repository's **Actions** tab. It downloads PlantVillage, trains the model, evaluates the held-out test split, and uploads the `plant-model-results` artifact.
+
+To retrieve results:
+1. Open the repository on GitHub.
+2. Select **Actions** and open the latest **Train and evaluate plant disease model** run.
+3. Check the evaluation summary for measured metrics.
+4. Download the `plant-model-results` artifact for the model, class names, training history and evaluation JSON.
+
+## Prediction
+
+After downloading the workflow artifact and placing its `artifacts` folder in the repository root:
+
+```powershell
+python -m src.predict --image "D:\path\to\leaf.jpg"
+streamlit run app.py
 ```
 
-Optional arguments: `--model` and `--classes`.
+## Project structure
 
-## Project layout
 ```text
 app.py
 requirements.txt
@@ -88,22 +72,19 @@ src/
   data.py
   model.py
   train.py
+  evaluate.py
   predict.py
-docs/
-  project_notes.md
-tests/
-  test_preprocessing.py
-data/       # local dataset; ignored by Git
-artifacts/  # local trained model; ignored by Git
+.github/workflows/
+  train.yml
+artifacts/  # generated; not committed
 ```
 
-## Scope and limitations
-This version classifies visible leaf-image categories. It does **not** currently measure plant height, growth rate, soil moisture or environmental conditions. Those can be added as future sensor/longitudinal-image modules. A prediction is not a laboratory diagnosis, and confidence is not a guarantee of correctness.
+## Honest scope and limitations
 
-Before reporting results, evaluate on an independent test set and include per-class precision, recall, F1-score and a confusion matrix. Document the dataset source, license, split method and limitations.
+This implementation currently performs **leaf-image classification**. It does not yet measure plant height, growth rate, soil moisture, temperature or humidity. Those require time-series images or sensor hardware and should be implemented as separate modules.
 
-## Future work
-- Plant growth journal with dated images and visual change tracking.
-- Optional IoT sensors for soil moisture, temperature and humidity.
-- Plant-specific care recommendations reviewed against agricultural sources.
-- Model versioning, deployment and monitoring.
+A model trained and tested on PlantVillage is a research prototype, not a field-validated diagnostic system. Real-world deployment requires testing on independent field images from different devices, locations, lighting conditions and crop varieties. A prediction score is not a guarantee of correctness; confirm important crop-health decisions with an agricultural expert.
+
+## Research citation
+
+Hughes, D. P., & Salathé, M. (2015). *An open access repository of images on plant health to enable the development of mobile disease diagnostics*. arXiv:1511.08060.
