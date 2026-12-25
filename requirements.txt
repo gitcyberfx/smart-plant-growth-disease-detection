@@ -1,5 +1,6 @@
 tensorflow>=2.20,<2.21
 tensorflow-datasets>=4.9.0
+importlib-resources>=6.4.0
 protobuf>=6.31.1,<7
 streamlit>=1.32
 pillow>=10.0
