@@ -1,3 +1,5 @@
+"""MobileNetV2 transfer-learning training entry point for PlantVillage."""
+
 import argparse
 import json
 from pathlib import Path
