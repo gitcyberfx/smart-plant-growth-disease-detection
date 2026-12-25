@@ -70,7 +70,8 @@ def main():
         "These are measured results for this run; they do not guarantee field performance.\n"
     )
     print(summary)
-    summary_path = Path(os.environ.get("GITHUB_STEP_SUMMARY", "/tmp/evaluation-summary.md"))
+    summary_target = os.environ.get("GITHUB_STEP_SUMMARY")
+    summary_path = Path(summary_target) if summary_target else output_dir / "evaluation_summary.md"
     summary_path.write_text(summary, encoding="utf-8")
 
 
