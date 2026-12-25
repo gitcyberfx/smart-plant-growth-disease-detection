@@ -32,6 +32,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Train MobileNetV2 on PlantVillage
+        env:
+          TF_CPP_MIN_LOG_LEVEL: "2"
         run: python -m src.train --epochs 5 --batch-size 32
 
       - name: Evaluate on held-out test split
